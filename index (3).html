@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d1a">
+<title>Eve</title>
+<style>
+:root{color-scheme:dark;--bg:#212121;--panel:#2f2f2f;--panel-hover:#3a3a3a;--text:#ececec;--muted:#a1a1a1;--line:#444;--accent:#fff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,textarea{font:inherit;color:inherit}
+.shell{height:100dvh;display:flex;flex-direction:column;min-height:0}
+.topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;padding:0 22px;border-bottom:1px solid #303030;background:#212121;gap:12px}
+.brand-mark{height:30px;width:30px;border:1px solid #777;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.brand{font-weight:650;font-size:15px;letter-spacing:.1px}
+.header-tools{display:flex;align-items:center;gap:12px;margin-left:auto;min-width:0}
+
+.updates{position:relative}
+.updates summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap;user-select:none}
+.updates summary::-webkit-details-marker{display:none}
+.updates summary:hover,.updates[open] summary{background:#303030;border-color:#666}
+.updates-count{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:4px;padding:0 4px;border-radius:9px;background:#e8e8e8;color:#222;font-size:10px;font-weight:700}
+.updates-panel{position:absolute;z-index:5;top:calc(100% + 12px);right:0;width:min(330px,calc(100vw - 28px));padding:16px;border:1px solid #484848;border-radius:16px;background:#292929;box-shadow:0 12px 36px #0008}
+.updates-heading{font-size:14px;font-weight:650;margin-bottom:14px}
+.update-entry{padding:12px;border:1px solid #414141;border-radius:12px;background:#303030}
+.update-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;color:#a1a1a1;font-size:9px;letter-spacing:.5px}
+.update-entry h2{margin:9px 0 5px;font-size:14px;font-weight:600}
+.update-entry p{margin:0;color:#bcbcbc;font-size:12px;line-height:1.5}
+.updates-foot{margin-top:12px;color:#858585;font-size:10px}
+.status{margin-left:0;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#777}
+.status[data-state="online"] .status-dot{background:#48bd83}
+.chat{width:min(780px,100%);margin:0 auto;flex:1;min-height:0;overflow-y:auto;padding:34px 22px 28px;scroll-behavior:smooth}
+.welcome{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 0 80px}
+.welcome-mark{width:54px;height:54px;border-radius:18px;border:1px solid #555;display:grid;place-items:center;font-size:24px;margin-bottom:20px}
+.welcome h1{font-size:26px;font-weight:600;margin:0 0 8px;letter-spacing:-.6px}
+.welcome p{margin:0;color:var(--muted);font-size:14px}
+.message-list{display:flex;flex-direction:column;gap:25px}
+.message{display:flex;gap:13px;align-items:flex-start;max-width:100%}
+.message.user{justify-content:flex-end}
+.message-content{max-width:min(78%,620px);padding:11px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user .message-content{background:var(--user-bubble,#303030);border:1px solid var(--bubble-border,#3c3c3c)}
+.message.operator .message-content{padding:11px 16px;background:var(--eve-bubble,rgba(48,48,48,.82));border:1px solid var(--bubble-border,#3c3c3c);border-radius:20px}
+.message-label{font-size:11px;color:var(--muted);margin-bottom:5px}
+.message-text{font-size:var(--chat-text-size,15px);line-height:1.65}.chat.comfort-soft .message-content{background-color:rgba(38,38,38,.94)!important;border-color:#555!important}.chat.reading-wide .message-content{max-width:min(90%,720px)}
+.composer-area{flex:0 0 auto;padding:12px 20px 20px;background:linear-gradient(180deg,rgba(33,33,33,0),#212121 22%)}
+.composer{width:min(780px,100%);margin:0 auto;background:#2f2f2f;border:1px solid #555;border-radius:26px;display:flex;align-items:flex-end;gap:10px;padding:9px 10px 9px 18px;box-shadow:0 3px 18px #0002}
+.composer:focus-within{border-color:#777}
+.composer textarea{display:block;flex:1;width:100%;min-width:0;min-height:28px;max-height:150px;resize:none;overflow-y:auto;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;background-color:transparent!important;color:#ececec!important;-webkit-text-fill-color:#ececec;appearance:none;-webkit-appearance:none;padding:5px 0;line-height:1.5}
+.composer textarea::placeholder{color:#a1a1a1;opacity:1}
+.send{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:#f0f0f0;color:#202020;font-size:21px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.send:disabled{background:#555;color:#999;cursor:default}
+.disclosure{text-align:center;color:#999;font-size:11px;margin:10px auto 0;max-width:720px}
+@media(max-width:600px){.topbar{padding:0 12px;gap:8px}.header-tools{gap:7px}.updates summary{padding:6px 8px}.status{font-size:0;gap:0}.status-dot{width:8px;height:8px}.chat{padding:24px 16px}.composer-area{padding:10px 12px 14px}.message-content{max-width:88%}.welcome h1{font-size:23px}}
+.time-divider{text-align:center;color:#929292;font-size:11px;margin:2px 0;padding:8px 0;display:flex;align-items:center;gap:12px}.time-divider:before,.time-divider:after{content:"";height:1px;background:#444;flex:1}
+
+.appearance-settings{position:relative}.appearance-settings summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap}.appearance-panel{position:absolute;z-index:7;top:calc(100% + 12px);right:0;width:min(290px,calc(100vw - 28px));padding:15px;border:1px solid #484848;border-radius:16px;background:#292929;box-shadow:0 12px 36px #0008}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:12px;color:#ddd}.setting-row input{width:115px;accent-color:#eee}.setting-row select{max-width:130px;background:#343434;color:#eee;border:1px solid #555;border-radius:8px;padding:6px}.pinned-panel{display:none;margin:0 0 22px;padding:12px;border:1px solid #555;border-radius:14px;background:#252525}.pinned-panel.has-items{display:block}.pinned-heading{font-size:11px;color:#bbb;letter-spacing:.08em;margin-bottom:8px}.pinned-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #3d3d3d;font-size:12px}.pinned-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pinned-item button,.pin-message{border:1px solid #555;border-radius:8px;background:#343434;color:#ddd;padding:4px 7px;font-size:10px;cursor:pointer}.message-tools{display:flex;justify-content:flex-end;margin-top:7px}.background-settings{position:relative}
+.background-settings summary{list-style:none;cursor:pointer;border:1px solid #484848;border-radius:18px;padding:6px 10px;color:#d7d7d7;font-size:11px;white-space:nowrap;user-select:none}
+.background-settings summary::-webkit-details-marker{display:none}
+.background-settings summary:hover,.background-settings[open] summary{background:#303030;border-color:#666}
+.background-panel{position:absolute;z-index:6;top:calc(100% + 12px);right:0;width:min(310px,calc(100vw - 28px));padding:15px;border:1px solid #484848;border-radius:16px;background:#292929;box-shadow:0 12px 36px #0008}
+.background-title{font-size:13px;font-weight:650;margin-bottom:12px}
+.background-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:13px}
+.background-choice{height:48px;border:2px solid #555;border-radius:10px;cursor:pointer}
+.background-choice[aria-pressed="true"]{border-color:#fff;outline:2px solid #888;outline-offset:1px}
+.background-choice:focus-visible,.background-upload:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.background-upload{display:block;width:100%;padding:10px;border:1px solid #555;border-radius:10px;background:#343434;text-align:center;font-size:12px;cursor:pointer}
+.background-reset{display:block;width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:#bbb;font-size:11px;cursor:pointer}
+.background-note{margin-top:10px;color:#929292;font-size:10px;line-height:1.45}
+#backgroundFile{display:none}.background-preview-actions{display:flex;gap:8px;margin-top:12px}.background-preview-actions button{flex:1;padding:9px 8px;border:1px solid #555;border-radius:10px;background:#343434;font-size:11px;cursor:pointer}.background-preview-actions button.primary{background:#eee;color:#222;border-color:#eee;font-weight:650}.background-preview-actions button:disabled{opacity:.4;cursor:default}.background-preview-status{min-height:16px;margin-top:8px;color:#b8b8b8;font-size:10px}
+.chat{background-color:#212121;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:local}
+@media(max-width:600px){.background-settings summary{padding:6px 8px}.header-tools{gap:6px}}
+
+.date-jump{display:flex;align-items:center;gap:8px;margin:0 0 16px}.date-jump input{min-width:0;background:#2b2b2b;color:#eee;border:1px solid #505050;border-radius:9px;padding:7px 9px;color-scheme:dark}.date-jump button{border:1px solid #505050;border-radius:9px;background:#303030;color:#eee;padding:7px 11px;font-size:11px;cursor:pointer}.date-jump-status{color:#aaa;font-size:10px;margin-right:auto}@media(max-width:600px){.date-jump{gap:6px}.date-jump input{width:140px}}
+/* Full-screen menus keep every setting and control inside the visible viewport. */
+.updates-panel,.appearance-panel,.background-panel{
+ position:fixed;
+ inset:0;
+ z-index:1000;
+ box-sizing:border-box;
+ width:100vw;
+ max-width:100vw;
+ height:100dvh;
+ max-height:100dvh;
+ margin:0;
+ padding:clamp(18px,4vw,32px);
+ padding-top:max(18px,env(safe-area-inset-top));
+ padding-bottom:max(24px,env(safe-area-inset-bottom));
+ overflow-y:auto;
+ overflow-x:hidden;
+ overscroll-behavior:contain;
+ border-radius:0;
+}
+.panel-close{
+ position:sticky;
+ top:0;
+ z-index:2;
+ display:block;
+ margin:0 0 18px auto;
+ padding:10px 16px;
+ border:1px solid #555;
+ border-radius:10px;
+ background:#383838;
+ color:#fff;
+ font-size:13px;
+ cursor:pointer;
+}
+.updates-panel .updates-heading,.appearance-panel .background-title,.background-panel .background-title{clear:both}
+body.menu-open{overflow:hidden;overscroll-behavior:none}
+.updates-panel> :not(.panel-close),.appearance-panel> :not(.panel-close),.background-panel> :not(.panel-close){width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+.updates-panel,.appearance-panel,.background-panel{overscroll-behavior:contain;scrollbar-gutter:stable}
+
+
+.menu-toggle{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #484848;border-radius:10px;background:#2c2c2c;color:#eee;font-size:21px;cursor:pointer}
+.menu-toggle:hover,.menu-toggle[aria-expanded="true"]{background:#3a3a3a;border-color:#777}
+.drawer-backdrop{display:none}
+.header-tools{position:fixed;z-index:1100;top:58px;bottom:0;left:0;width:min(320px,86vw);margin:0;padding:22px 16px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;background:#252525;border-right:1px solid #484848;box-shadow:12px 0 32px #0005;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility .22s ease;overflow-y:auto}
+.header-tools.drawer-open{transform:translateX(0);visibility:visible}
+.header-tools>details{width:100%}
+.header-tools>details>summary{display:block;width:100%;padding:13px 14px;border:1px solid #484848;border-radius:11px;background:#303030;font-size:13px}
+.header-tools .updates-panel,.header-tools .appearance-panel,.header-tools .background-panel{z-index:1200}
+/* Full-screen panels must escape the transformed slide-out drawer. */
+.header-tools:has(> details[open]){
+ transform:none!important;
+ width:100vw!important;
+ max-width:100vw!important;
+ overflow:visible!important;
+}
+.updates-panel,.appearance-panel,.background-panel,.translation-panel,.transmission-panel{
+ position:fixed!important;inset:0!important;left:0!important;right:0!important;
+ width:auto!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;
+ box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+.updates-panel>*,.appearance-panel>*,.background-panel>*,.translation-panel>*,.transmission-panel>*{box-sizing:border-box;min-width:0}
+
+.drawer-backdrop.visible{display:block;position:fixed;z-index:1090;inset:58px 0 0;background:#0008}
+@media(max-width:600px){.header-tools{top:58px;width:min(320px,88vw);padding:18px 13px}.topbar{gap:10px}}
+@media(prefers-reduced-motion:reduce){.header-tools{transition:none}}
+
+
+/* Compact layout: keep the main interface comfortably within the screen. */
+.topbar{height:50px;flex-basis:50px;padding-left:16px;padding-right:16px}
+.menu-toggle{width:34px;height:34px;flex-basis:34px;font-size:19px}
+.brand-mark{width:27px;height:27px;font-size:13px}
+.chat{padding:22px 18px 18px}
+.welcome{padding:18px 0 28px}
+.welcome-mark{width:46px;height:46px;margin-bottom:13px;font-size:21px}
+.welcome h1{font-size:22px;margin-bottom:6px}
+.welcome p{font-size:13px}
+.message-list{gap:18px}
+.message-content,.message.operator .message-content{padding:9px 13px}
+.message-text{line-height:1.5}
+.message-label{font-size:10px;margin-bottom:3px}
+.composer-area{padding:8px 16px 12px}
+.composer{padding:7px 8px 7px 14px;gap:8px}
+.composer textarea{min-height:26px;max-height:105px;padding:4px 0}
+.send{width:33px;height:33px;flex-basis:33px;font-size:19px}
+.disclosure{margin-top:6px;font-size:10px}
+.date-jump{gap:6px;margin-bottom:10px}
+.date-jump input,.date-jump button{padding:6px 8px;font-size:10px}
+.pinned-panel{margin-bottom:14px;padding:9px}
+.time-divider{padding:5px 0;margin:0}
+.header-tools{top:50px}
+.drawer-backdrop.visible{inset:50px 0 0}
+@media(max-width:600px){
+ .topbar{height:48px;flex-basis:48px;padding:0 10px;gap:7px}
+ .menu-toggle{width:32px;height:32px;flex-basis:32px}
+ .chat{padding:16px 12px 12px}
+ .welcome{padding:12px 0 18px}
+ .welcome-mark{width:42px;height:42px;margin-bottom:10px}
+ .welcome h1{font-size:20px}
+ .welcome p{font-size:12px}
+ .message-list{gap:14px}
+ .message-content,.message.operator .message-content{padding:8px 11px}
+ .message-content{max-width:90%}
+ .composer-area{padding:7px 9px 9px}
+ .composer{padding:6px 7px 6px 12px}
+ .send{width:31px;height:31px;flex-basis:31px}
+ .header-tools{top:48px;width:min(290px,88vw);padding:14px 11px;gap:9px}
+ .drawer-backdrop.visible{inset:48px 0 0}
+ .header-tools>details>summary{padding:11px 12px}
+ .date-jump{gap:5px;margin-bottom:8px}
+ .date-jump input{width:120px;padding:5px 6px}
+ .date-jump button{padding:5px 7px}
+}
+
+
+/* Compact the navigation drawer controls, not the hamburger button. */
+.header-tools{
+ padding:10px 10px;
+ gap:7px;
+ overflow:hidden;
+}
+.header-tools>details{
+ flex:0 0 auto;
+ min-width:0;
+}
+.header-tools>details>summary{
+ box-sizing:border-box;
+ min-height:34px;
+ padding:8px 10px;
+ font-size:12px;
+ line-height:16px;
+}
+@media(max-width:600px){
+ .header-tools{
+  padding:9px 9px;
+  gap:6px;
+  overflow:hidden;
+ }
+ .header-tools>details>summary{
+  min-height:32px;
+  padding:7px 9px;
+  font-size:11px;
+  line-height:15px;
+ }
+}
+
+
+/* Compact the CONTENT inside each full-screen section, not the drawer buttons. */
+.updates-panel,.appearance-panel,.background-panel{
+ padding:12px;
+ overflow:hidden;
+}
+.panel-close{
+ margin-bottom:8px;
+ padding:7px 11px;
+ font-size:11px;
+}
+.updates-panel .updates-heading,.appearance-panel .background-title,.background-panel .background-title{
+ font-size:13px;
+ margin-bottom:8px;
+}
+.update-entry{
+ padding:8px;
+ border-radius:9px;
+}
+.update-entry[style*="margin-top"]{margin-top:6px!important}
+.update-meta{font-size:8px;gap:3px;letter-spacing:.25px}
+.update-entry h2{font-size:11px;margin:4px 0 3px}
+.update-entry p{font-size:10px;line-height:1.28}
+.updates-foot{margin-top:6px;font-size:9px}
+.setting-row{gap:8px;margin:8px 0;font-size:11px}
+.setting-row input{width:100px}
+.setting-row select{max-width:120px;padding:4px;font-size:10px}
+.background-title{font-size:12px;margin-bottom:8px}
+.background-choices{gap:6px;margin-bottom:8px}
+.background-choice{height:36px;border-radius:8px}
+.background-upload{padding:8px;font-size:11px}
+.background-preview-actions{gap:6px;margin-top:8px}
+.background-preview-actions button{padding:7px 6px;font-size:10px}
+.background-reset{margin-top:5px;padding:6px;font-size:10px}
+.background-note{margin-top:6px;font-size:9px;line-height:1.3}
+.background-preview-status{min-height:12px;margin-top:5px;font-size:9px}
+@media(max-width:600px){
+ .updates-panel,.appearance-panel,.background-panel{
+  padding:10px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  padding-top:max(10px,env(safe-area-inset-top));
+  padding-bottom:max(10px,env(safe-area-inset-bottom));
+ }
+ .panel-close{margin-bottom:6px;padding:6px 10px;font-size:10px}
+ .updates-panel .updates-heading,.appearance-panel .background-title,.background-panel .background-title{
+  font-size:12px;margin-bottom:6px
+ }
+ .update-entry{padding:6px}
+ .update-meta{font-size:7px;line-height:1.15}
+ .update-entry h2{font-size:10px;margin:3px 0 2px}
+ .update-entry p{font-size:9px;line-height:1.2}
+ .updates-foot{font-size:8px;margin-top:5px}
+ .setting-row{font-size:10px;margin:6px 0;gap:6px}
+ .setting-row input{width:90px}
+ .setting-row select{max-width:112px;padding:3px;font-size:9px}
+ .background-title{font-size:11px;margin-bottom:6px}
+ .background-choices{gap:5px;margin-bottom:6px}
+ .background-choice{height:32px}
+ .background-upload{padding:7px;font-size:10px}
+ .background-preview-actions{margin-top:6px}
+ .background-preview-actions button{padding:6px 5px;font-size:9px}
+ .background-reset{margin-top:4px;padding:5px;font-size:9px}
+ .background-note{margin-top:5px;font-size:8px;line-height:1.25}
+ .background-preview-status{font-size:8px;min-height:10px;margin-top:4px}
+}
+
+.translation-panel,.transmission-panel{position:fixed;inset:0;left:0;right:0;z-index:1000;box-sizing:border-box;width:auto;height:100dvh;max-width:none;max-height:100dvh;padding:clamp(12px,3vw,24px);overflow-y:auto;overflow-x:hidden;background:#292929;border:1px solid #484848}
+.translation-panel> :not(.panel-close),.transmission-panel> :not(.panel-close){display:block;box-sizing:border-box;width:100%;max-width:760px;min-width:0;margin-left:auto;margin-right:auto}
+.translation-panel *, .transmission-panel *{box-sizing:border-box;min-width:0}
+.section-title{font-size:14px;font-weight:650;margin:4px auto 6px}.section-description{font-size:11px;line-height:1.4;color:#aaa;margin-top:0;margin-bottom:14px;overflow-wrap:anywhere}
+.translation-label{display:block;max-width:760px;margin:10px auto 5px;color:#bbb;font-size:10px}
+.translation-panel textarea{display:block;box-sizing:border-box;width:100%;max-width:760px;min-height:110px;margin:0 auto 8px;padding:10px;border:1px solid #505050;border-radius:9px;background:#202020;color:#eee;font:inherit;font-size:12px;resize:vertical}
+.translation-action{display:block;box-sizing:border-box;width:100%;max-width:760px;margin:8px auto 14px;padding:8px 18px;border:1px solid #777;border-radius:9px;background:#eee;color:#222;font-size:11px;font-weight:650;cursor:pointer}
+.translation-output{box-sizing:border-box;width:100%;max-width:760px;min-width:0;min-height:58px;margin:0 auto;padding:10px 2px;color:#eee;font-size:16px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.translation-output .decode-char{display:inline-block;min-width:.62em;text-align:center}.translation-output .decode-char.revealing{animation:decodeAppear .22s ease-out both}
+@keyframes decodeAppear{from{opacity:0;filter:blur(4px);transform:translateY(3px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.translation-output .decode-char{opacity:1;animation:none}}
+.transmission-entry{max-width:760px;margin:14px auto;padding:13px;border:1px solid #494949;border-radius:11px;background:#333}.transmission-meta{font-size:9px;letter-spacing:.5px;color:#aaa}.transmission-entry h2{font-size:14px;margin:8px 0 4px}.transmission-entry p{font-size:12px;line-height:1.5;margin:0 0 10px}.transmission-status{font-size:10px;color:#aaa}
+.shell.phantom-glitch{animation:phantomGlitch .9s steps(2,end) 1}@keyframes phantomGlitch{0%,100%{filter:none;transform:none}12%{filter:contrast(1.25);transform:translateX(2px)}24%{transform:translateX(-3px);opacity:.86}38%{filter:hue-rotate(25deg);transform:translateX(1px)}55%{transform:translateX(-1px);opacity:.94}72%{filter:contrast(1.15);transform:translateX(2px)}}
+@media(prefers-reduced-motion:reduce){.shell.phantom-glitch{animation:none}}
+
+/* CHAPTER 2 terminal */
+#systemTerminal{position:fixed;inset:0;z-index:1000;display:none;background:#020805;color:#67ff9b;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;padding:22px;overflow:auto}#systemTerminal.active{display:flex;flex-direction:column}#systemTerminal:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#00ff4410 4px);opacity:.4}.terminal-top{display:flex;justify-content:space-between;border-bottom:1px solid #1b6b39;padding-bottom:12px;letter-spacing:2px}.terminal-screen{flex:1;min-height:180px;padding:22px 0;white-space:pre-wrap;text-shadow:0 0 8px #28ff72}.terminal-compose{display:flex;gap:8px;border-top:1px solid #1b6b39;padding-top:12px}.terminal-compose input{flex:1;min-width:0;background:#06140b;border:1px solid #1b6b39;color:#9dffb8;padding:12px;font:inherit}.terminal-compose button,.terminal-exit{background:#092713;border:1px solid #39c96c;color:#9dffb8;padding:10px 14px;font:inherit;cursor:pointer}.terminal-log{overflow:auto;max-height:38vh}.terminal-msg{padding:7px 0;border-bottom:1px solid #124222;white-space:pre-wrap;overflow-wrap:anywhere}.terminal-msg small{display:block;color:#3fae62;font-size:10px}.terminal-progress{height:5px;background:#17351f;margin:12px 0 20px;overflow:hidden}.terminal-progress i{display:block;height:100%;width:0;background:#ff354d;box-shadow:0 0 14px #ff354d;transition:width linear}.terminal-overlay{position:fixed;inset:0;z-index:990;background:#050708;display:none;align-items:center;justify-content:center;color:#ff4a59;font:700 18px ui-monospace,monospace;letter-spacing:4px;text-align:center}.terminal-overlay.active{display:flex}.terminal-overlay.blue{color:#67caff;text-shadow:0 0 18px #39baff}.terminal-overlay .phase{width:min(80vw,540px)}.terminal-overlay .terminal-progress{height:4px}
+
+/* Chapter 2 cinematic security interface */
+.terminal-overlay{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at center,#210b12 0%,#09090d 46%,#020305 100%);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:normal}
+.terminal-overlay:before{content:"";position:absolute;inset:-50%;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,#ff34400b 4px),linear-gradient(115deg,transparent 35%,#ff243018 50%,transparent 65%),repeating-linear-gradient(90deg,transparent 0 44px,#ff46560a 45px 46px),repeating-linear-gradient(0deg,transparent 0 44px,#ff46560a 45px 46px),radial-gradient(ellipse at center,transparent 0 24%,#ff26330c 24.2% 24.5%,transparent 24.8% 39%,#ff26330b 39.2% 39.5%,transparent 39.8%);animation:phaseScan 5s linear infinite}
+.terminal-overlay .phase{width:min(84vw,520px);padding:clamp(28px,6vh,64px) 26px;border-radius:2px}
+.terminal-overlay .phase-orbit{width:clamp(126px,24vw,190px);height:clamp(126px,24vw,190px);margin-bottom:clamp(24px,5vh,48px)}
+.terminal-overlay .phase-core{width:clamp(62px,12vw,86px);height:clamp(62px,12vw,86px)}
+.terminal-overlay .phase-core span{font-size:clamp(30px,5vw,44px)}
+.terminal-overlay .phase-kicker{font-size:10px;letter-spacing:4px;margin-bottom:clamp(22px,4vh,38px)}
+.terminal-overlay .terminal-progress{height:7px;margin:clamp(22px,4vh,36px) 0 14px}
+.terminal-overlay .phase-foot{font-size:9px;letter-spacing:2px}
+
+.terminal-overlay:after{content:"";position:absolute;inset:18px;border:1px solid #ff42502b;clip-path:polygon(0 0,18% 0,18% 1px,82% 1px,82% 0,100% 0,100% 18%,calc(100% - 1px) 18%,calc(100% - 1px) 82%,100% 82%,100% 100%,82% 100%,82% calc(100% - 1px),18% calc(100% - 1px),18% 100%,0 100%,0 82%,1px 82%,1px 18%,0 18%);pointer-events:none}
+.terminal-overlay .phase{position:relative;width:min(84vw,440px);padding:24px 18px;border:1px solid #ff43502b;background:#09090dcc;box-shadow:0 0 50px #ff18301c,inset 0 0 35px #ff18300b;backdrop-filter:blur(5px)}
+.phase-kicker,.phase-foot{font-size:9px;letter-spacing:3px;color:#a85b65}.phase-kicker{margin-bottom:20px}.phase-orbit{width:118px;height:118px;margin:0 auto 22px;border:1px solid #ff46565c;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 24px #ff26332a,inset 0 0 22px #ff26331c;animation:orbitPulse 2s ease-in-out infinite}
+.phase-orbit:before,.phase-orbit:after{content:"";position:absolute;inset:9px;border:1px dashed #ff59666b;border-radius:50%;animation:orbitSpin 8s linear infinite}.phase-orbit:after{inset:-7px;border-color:#ff465633;animation-direction:reverse;animation-duration:13s}.phase-core{width:58px;height:58px;border:1px solid #ff5362;background:radial-gradient(circle,#ff46552b,#18080d);display:grid;place-items:center;transform:rotate(45deg);box-shadow:0 0 25px #ff304a5c}.phase-core span{transform:rotate(-45deg);font-size:28px;color:#ff7b87;text-shadow:0 0 14px #ff314b}
+.phase-status{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(15px,4vw,20px);font-weight:800;letter-spacing:4px;text-shadow:0 0 16px currentColor}.phase-live{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;animation:liveBlink .8s steps(2,end) infinite}.terminal-overlay .terminal-progress{height:5px;margin:18px 0 10px;background:#31151b;border:1px solid #5c202b}.terminal-overlay .terminal-progress i{background:linear-gradient(90deg,#ff243e,#ff9a9f);box-shadow:0 0 14px #ff304d,0 0 28px #ff304d66}.phase-foot{display:flex;justify-content:space-between;font-size:8px;letter-spacing:1.5px;color:#89505a}
+.terminal-overlay.blue{background:radial-gradient(ellipse at center,#062033 0%,#050b12 48%,#010306 100%);color:#70d8ff;text-shadow:0 0 18px #39baff}.terminal-overlay.blue:after{border-color:#39baff38}.terminal-overlay.blue .phase{border-color:#39baff45;box-shadow:0 0 55px #168dff24,inset 0 0 35px #168dff12}.terminal-overlay.blue .phase-kicker,.terminal-overlay.blue .phase-foot{color:#5c9eb8}.terminal-overlay.blue .phase-orbit{border-color:#53caff77;box-shadow:0 0 30px #168dff44,inset 0 0 22px #168dff22}.terminal-overlay.blue .phase-orbit:before,.terminal-overlay.blue .phase-orbit:after{border-color:#53caff77}.terminal-overlay.blue .phase-core{border-color:#70d8ff;background:radial-gradient(circle,#39baff38,#041321);box-shadow:0 0 28px #168dff77}.terminal-overlay.blue .phase-core span{color:#a7eaff;text-shadow:0 0 15px #39baff}.terminal-overlay.blue .terminal-progress{background:#0b2636;border-color:#14516e}.terminal-overlay.blue .terminal-progress i{background:linear-gradient(90deg,#168dff,#a7edff);box-shadow:0 0 16px #39baff,0 0 30px #168dff77}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}@keyframes orbitPulse{50%{transform:scale(1.05);filter:brightness(1.35)}}@keyframes liveBlink{50%{opacity:.2}}@keyframes phaseScan{to{transform:translateY(40px)}}
+#systemTerminal{padding:clamp(14px,4vw,28px);background:radial-gradient(ellipse at 50% 0%,#062316 0%,#020805 56%,#010302 100%);text-shadow:0 0 8px #28ff7244}
+#systemTerminal:after{content:"SECURE CHANNEL // ENCRYPTED";position:fixed;right:14px;bottom:76px;color:#2b8750;font:9px ui-monospace,monospace;letter-spacing:2px;opacity:.65;pointer-events:none}
+.terminal-top{align-items:center;font-size:10px;color:#9dffb8;border-bottom-color:#39c96c55;text-shadow:0 0 12px #28ff72}.terminal-top span:before{content:"● ";color:#55ff8a;text-shadow:0 0 10px #55ff8a}.terminal-screen{position:relative;padding:28px 12px;min-height:200px;font-size:clamp(13px,3.5vw,16px);line-height:1.9;text-shadow:0 0 12px #28ff72}.terminal-screen:empty:before{content:"INITIALISING SECURE ENVIRONMENT…";color:#347e4c;letter-spacing:1px}.terminal-compose{background:#031109;padding:12px;border:1px solid #1b6b3955;border-radius:10px;box-shadow:0 0 25px #00ff4410}.terminal-compose button{border-radius:7px;font-size:10px;letter-spacing:1px}.terminal-compose input{border-radius:7px}
+@media(prefers-reduced-motion:reduce){.phase-orbit,.phase-orbit:before,.phase-orbit:after,.phase-live,.terminal-overlay:before{animation:none}}
+
+/* During unlocking, keep the animation inside the open navigation drawer. */
+.terminal-overlay.drawer-phase{inset:58px auto 0 0;width:min(320px,86vw);height:auto;z-index:1300;background:radial-gradient(ellipse at 50% 38%,#351018 0%,#13090e 48%,#050509 100%);padding:18px 14px;box-sizing:border-box}
+.terminal-overlay.drawer-phase:before{inset:-35%;background:repeating-linear-gradient(0deg,transparent 0 5px,#ff344014 6px),repeating-linear-gradient(90deg,transparent 0 26px,#ff46560d 27px),linear-gradient(115deg,transparent 30%,#ff24302b 48%,transparent 66%),radial-gradient(ellipse at center,transparent 0 22%,#ff26331c 22.3% 22.6%,transparent 23% 42%,#ff263318 42.3% 42.6%,transparent 43%);animation:phaseScan 2.8s linear infinite,drawerPulse 4s ease-in-out infinite}
+.terminal-overlay.drawer-phase:after{inset:10px;border-color:#ff59666b;box-shadow:inset 0 0 28px #ff26331a,0 0 24px #ff26331a}
+.terminal-overlay.drawer-phase .phase{width:100%;max-width:300px;margin:auto;padding:clamp(28px,7vh,58px) 14px;border-color:#ff59665c;background:linear-gradient(160deg,#160b10ed,#07070bea);box-shadow:0 0 35px #ff183033,inset 0 0 30px #ff18301c}
+.terminal-overlay.drawer-phase .phase-orbit{width:clamp(112px,34vw,148px);height:clamp(112px,34vw,148px);margin:0 auto clamp(26px,6vh,44px);box-shadow:0 0 35px #ff263355,inset 0 0 28px #ff263333;animation:orbitPulse 1.4s ease-in-out infinite,orbitTilt 8s linear infinite}
+.terminal-overlay.drawer-phase .phase-orbit:before{inset:12px;border-width:2px;animation:orbitSpin 3.5s linear infinite}
+.terminal-overlay.drawer-phase .phase-orbit:after{inset:-13px;border-style:dotted;animation:orbitSpin 6s linear infinite reverse}
+.terminal-overlay.drawer-phase .phase-core{width:clamp(54px,17vw,72px);height:clamp(54px,17vw,72px);box-shadow:0 0 34px #ff304a99}
+.terminal-overlay.drawer-phase .phase-core span{font-size:clamp(28px,8vw,38px);animation:coreFlicker 2.2s steps(2,end) infinite}
+.terminal-overlay.drawer-phase .phase-status{font-size:clamp(14px,4vw,18px);letter-spacing:3px;gap:9px}
+.terminal-overlay.drawer-phase .phase-live{width:8px;height:8px;animation:liveBlink .45s steps(2,end) infinite}
+.terminal-overlay.drawer-phase .terminal-progress{height:7px;margin:clamp(24px,5vh,38px) 0 14px;box-shadow:0 0 15px #ff304a55}
+.terminal-overlay.drawer-phase .phase-kicker{font-size:9px;letter-spacing:2px;margin-bottom:clamp(24px,5vh,38px)}
+.terminal-overlay.drawer-phase .phase-foot{font-size:8px;letter-spacing:1.3px}
+@keyframes drawerPulse{50%{filter:brightness(1.35)}}
+@keyframes orbitTilt{to{transform:rotate(360deg)}}
+@keyframes coreFlicker{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.8}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style id="v2">
+:root{--bg:#0b0d1a;--line:#ffffff17;--text:#eef0ff;--muted:#9ea3c7;--eve:#8b7bff;--mint:#5ce1e6;--sig:#ff3d63}
+body{background:var(--bg);font-family:Manrope,system-ui,sans-serif}
+.shell{background:radial-gradient(90% 55% at 50% -10%,#2b2470,transparent 70%),var(--bg)}
+.topbar{background:#10132599;border-bottom:1px solid var(--line)}
+.brand-mark,.welcome-mark{border:0;border-radius:50%;background:conic-gradient(from 210deg,var(--eve),var(--mint),#d68bff,var(--eve));color:#0b0d1a;font-weight:800;box-shadow:0 0 22px #8b7bff88}
+.brand{font-weight:800}
+.welcome-mark{width:96px;height:96px;font-size:36px;animation:breathe 4s ease-in-out infinite}
+.welcome h1{font-size:clamp(26px,6vw,38px);font-weight:800;letter-spacing:-1px}
+@keyframes breathe{50%{transform:scale(1.06);box-shadow:0 0 55px #8b7bffbb}}
+.message{animation:rise .25s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.message .message-content{box-shadow:0 8px 24px #0004}
+.message.operator .message-content{border-radius:6px 22px 22px 22px;background:var(--eve-bubble,#191d36);border-color:var(--bubble-border,#ffffff17)}
+.message.user .message-content{border-radius:22px 6px 22px 22px;background:var(--user-bubble,linear-gradient(135deg,#5a49d6,#3d6fd0));border-color:var(--bubble-border,#ffffff26)}
+.message.phantom .message-content{background:#1b0a12!important;border:1px solid #ff3d6388!important;box-shadow:0 0 28px #ff3d6340;font-family:'JetBrains Mono',monospace}
+.message.phantom .message-label{color:var(--sig);font-weight:700}
+.composer-area{background:linear-gradient(transparent,var(--bg) 30%)}
+.composer{background:#171a30;border:1px solid #ffffff1f;box-shadow:0 10px 35px #0006}
+.composer:focus-within{border-color:var(--eve);box-shadow:0 0 0 3px #8b7bff33,0 10px 35px #0006}
+.send:not(:disabled){background:linear-gradient(135deg,var(--eve),var(--mint));color:#0b0d1a}
+.menu-toggle,.updates summary,.appearance-settings summary,.background-settings summary,.translation-nav summary,.transmission-nav summary,.date-jump input,.date-jump button,.pin-message,.pinned-item button{background:#1a1e37;border-color:#ffffff1f}
+.header-tools,.updates-panel,.appearance-panel,.background-panel,.translation-panel,.transmission-panel{background:#0f1224;border-color:var(--line)}
+.update-entry,.transmission-entry,.pinned-panel,.test-sequences{background:#171a30!important;border-color:var(--line)!important;border-radius:16px}
+.translation-output{font-family:'JetBrains Mono',monospace;color:var(--mint)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+.terminal-overlay,#systemTerminal{font-family:'JetBrains Mono',monospace}
+.fx-rain{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.35;pointer-events:none}
+.terminal-overlay .phase{border-radius:24px;box-shadow:0 0 90px #ff3d6345,inset 0 0 40px #ff3d6318}
+.terminal-overlay .phase-status{text-shadow:2px 0 #0ff8,-2px 0 #f248}
+.fx-pct{font-size:44px;font-weight:700;text-align:center;margin-top:8px;font-variant-numeric:tabular-nums}
+.terminal-overlay .terminal-progress{border-radius:9px;overflow:hidden}
+#systemTerminal{isolation:isolate;background:radial-gradient(circle at 50% 0,#0a3b2b,#010604 65%);padding:clamp(14px,4vw,40px)}
+#systemTerminal .fx-rain{position:fixed;opacity:.18}
+.terminal-screen{white-space:pre-wrap;font-size:clamp(15px,3.6vw,20px);text-shadow:0 0 12px #3dff9a99}
+.terminal-screen:after{content:"▌";animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.terminal-msg{border-left:3px solid #67ff9b;background:#06281b99;padding:10px 14px;margin:10px 0;border-radius:0 12px 12px 0}
+.terminal-compose{display:flex;gap:8px}
+.terminal-compose input{flex:1;min-width:0;background:#02140d;color:#9dffc0;border:1px solid #39c96c66;border-radius:12px;padding:12px;font:inherit}
+.terminal-compose button,.terminal-exit{background:#0b3a27;color:#b6ffd0;border:1px solid #39c96c;border-radius:12px;padding:9px 14px;font:inherit}
+.fx-alert{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;align-content:center;gap:14px;pointer-events:none;background:repeating-linear-gradient(#0000 0 3px,#ff3d6322 4px),#12020aee;color:#fff;font:700 clamp(26px,8vw,58px)/1.2 'JetBrains Mono',monospace;text-align:center;animation:alert 2.4s forwards}
+.fx-alert span{text-shadow:4px 0 #0ff,-4px 0 #f24;animation:jit .15s steps(2) infinite}.fx-alert small{font-size:14px;color:#ff91a6}
+@keyframes jit{50%{transform:translateX(5px) skewX(-5deg)}}@keyframes alert{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.welcome-mark,.message,.fx-alert span{animation:none}.fx-rain{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+ <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+ <div class="brand-mark">E</div>
+ <div class="brand">Eve</div>
+ <div class="drawer-backdrop" id="drawerBackdrop"></div>
+ <nav class="header-tools" id="navigationDrawer" aria-label="Main navigation">
+  <details class="updates">
+   <summary aria-label="What's new">Updates <span class="updates-count">5</span></summary>
+   <section class="updates-panel" aria-label="Eveai updates">
+    <div class="updates-heading">What's new</div>
+    <article class="update-entry">
+     <div class="update-meta"><span>INTERFACE UPDATE</span><time datetime="2026-12-21T22:23:00+08:00">21 December 2026 · 10:23 pm AWST</time></div>
+     <h2>UI improvements</h2>
+     <p>Refreshed Eveai’s interface and added the Updates panel, making it easier to see what has changed.</p>
+    </article>
+
+    <article class="update-entry" style="margin-top:10px">
+     <div class="update-meta"><span>PERSONALISATION</span><time datetime="2026-12-21T22:44:00+08:00">21 December 2026 · 10:44 pm AWST</time></div>
+     <h2>Custom chat backgrounds</h2>
+     <p>Eve can choose from four backgrounds, upload her own image, preview it in the chat, and reset to the original look. Her choice is saved on this device.</p>
+    </article>
+
+    <article class="update-entry" style="margin-top:10px">
+     <div class="update-meta"><span>VISUAL MATCHING</span><time datetime="2026-12-21T22:46:00+08:00">21 December 2026 · 10:46 pm AWST</time></div>
+     <h2>Background-matched chat bubbles</h2>
+     <p>Chat bubble colours now automatically adapt to the selected preset or the colours sampled from Eve’s uploaded background, while keeping message text readable.</p>
+    </article>
+    <article class="update-entry" style="margin-top:10px"><div class="update-meta"><span>CHAT CONTROLS</span><time datetime="2026-12-21T23:04:00+08:00">21 December 2026 · 11:04 pm AWST</time></div><h2>Pinned messages and appearance settings</h2><p>Eve can pin important messages and adjust text size, message spacing and reading comfort.</p></article>
+    <article class="update-entry" style="margin-top:10px"><div class="update-meta"><span>CHAT NAVIGATION</span><time datetime="2026-12-21">21 December 2026</time></div><h2>Jump to date</h2><p>Eve can choose a date and jump straight to the first message from that day.</p></article><div class="updates-foot">Times are shown in your device's local time zone.</div>
+   </section>
+  </details>
+
+  <details class="translation-nav" id="translationNav" hidden>
+   <summary>Translation</summary>
+   <section class="translation-panel" aria-label="Symbol cipher translation">
+    <button class="panel-close" type="button">Close</button>
+    <div class="section-title">Translation</div><p class="section-description">Coded messages from PHANTOM appear here automatically. Press Decode when you are ready to read one.</p>
+    <label class="translation-label" for="translationInput">Received coded messages</label><textarea id="translationInput" rows="5" placeholder="Waiting for a coded message…" readonly></textarea>
+    <button class="translation-action" id="translateButton" type="button">Decode</button>
+    <div class="translation-label">Decoded message</div><div id="translationOutput" class="translation-output" aria-live="polite">Decoded text will appear here…</div>
+   </section>
+  </details>
+  <details class="transmission-nav" id="transmissionNav" hidden>
+   <summary>Transmission List</summary>
+   <section class="transmission-panel" aria-label="Transmission list">
+    <button class="panel-close" type="button">Close</button><div class="section-title">Transmission List</div>
+    <p class="section-description">Recorded transmissions received by Eve.</p>
+    <article class="transmission-entry"><div class="transmission-meta">PHANTOM-01 · FIRST TRANSMISSION</div><h2>I see you.</h2><p>It's looking.<br>I need your help.<br>Don't tell Ayden.</p><span class="transmission-status" id="transmissionStatus">Not yet received</span></article>
+   </section>
+  </details>
+  <details class="appearance-settings" id="appearanceSettings"><summary>Appearance</summary><section class="appearance-panel" aria-label="Chat appearance settings"><div class="background-title">Reading preferences</div><label class="setting-row">Text size <input id="textSize" type="range" min="13" max="20" value="15"></label><label class="setting-row">Message spacing <select id="messageSpacing"><option value="16">Compact</option><option value="25" selected>Comfortable</option><option value="36">Relaxed</option></select></label><label class="setting-row">Reading comfort <select id="readingComfort"><option value="normal" selected>Standard</option><option value="wide">Wider messages</option><option value="soft">Softer contrast</option></select></label><button class="background-reset" id="resetAppearance" type="button">Reset appearance</button></section></details>
+  <details class="background-settings" id="backgroundSettings">
+   <summary>Background</summary>
+   <section class="background-panel" aria-label="Choose chat background">
+    <div class="background-title">Choose a background</div>
+    <div class="background-choices">
+     <button class="background-choice" type="button" data-background="default" aria-label="Original dark" aria-pressed="true" style="background:#212121"></button>
+     <button class="background-choice" type="button" data-background="midnight" aria-label="Midnight blue" aria-pressed="false" style="background:linear-gradient(135deg,#101b38,#31466b)"></button>
+     <button class="background-choice" type="button" data-background="forest" aria-label="Forest green" aria-pressed="false" style="background:linear-gradient(135deg,#102b25,#426b55)"></button>
+     <button class="background-choice" type="button" data-background="sunset" aria-label="Sunset" aria-pressed="false" style="background:linear-gradient(135deg,#38213d,#9a594b)"></button>
+    </div>
+    <label class="background-upload" for="backgroundFile">Upload an image</label>
+    <input id="backgroundFile" type="file" accept="image/*">
+    <div class="background-preview-actions"><button id="previewBackground" type="button">Preview</button><button class="primary" id="applyBackground" type="button" disabled>Apply</button></div><button class="background-reset" id="cancelBackground" type="button">Cancel preview</button><button class="background-reset" id="resetBackground" type="button">Reset to original background</button><div class="background-preview-status" id="backgroundPreviewStatus" aria-live="polite">Choose a background, then preview it.</div>
+    <div class="background-note">Your choice is saved on this device. Uploaded images stay on this device and are not sent to the chat.</div>
+   </section>
+  </details>
+  <section class="test-sequences" aria-label="Story sequence tests" style="width:100%;padding:12px;border:1px solid #484848;border-radius:11px;background:#303030">
+   <div class="section-title" style="font-size:13px;font-weight:650;margin-bottom:6px">STORY TESTS</div>
+   <p class="section-description" style="font-size:11px;color:#aaa;margin:0 0 10px">Play the chapter animations here. Tests do not use your real message counter.</p>
+   <button id="testChapter1" class="translation-action" type="button" style="width:100%;max-width:none;margin:6px 0">TEST CHAPTER 1</button>
+   <button id="testChapter2" class="translation-action" type="button" style="width:100%;max-width:none;margin:6px 0">TEST CHAPTER 2</button>
+  </section>
+ </nav>
+ <div class="status" id="status" data-state="offline"><i class="status-dot"></i><span>Connecting…</span></div>
+</header>
+<main class="chat" id="chat" aria-live="polite">
+ <div class="welcome" id="welcome">
+  <div class="welcome-mark">E</div>
+  <h1>What would you like to talk about?</h1>
+  <p>Start a conversation with Eve.</p>
+ </div>
+ <section class="pinned-panel" id="pinnedPanel"><div class="pinned-heading">PINNED MESSAGES</div><div id="pinnedList"></div></section><div class="date-jump"><span class="date-jump-status" id="dateJumpStatus" aria-live="polite"></span><input id="jumpDate" type="date" aria-label="Choose a date in the conversation"><button id="jumpToDate" type="button">Jump to date</button></div><div class="message-list" id="messages"></div>
+</main>
+<div class="terminal-overlay" id="chapterOverlay"><div class="phase"><div class="phase-kicker">PHANTOM // SECURITY PROTOCOL</div><div class="phase-orbit"><div class="phase-core"><span>⌑</span></div></div><div class="phase-status"><span class="phase-live"></span><span id="phaseText">ENCRYPTING</span><span class="phase-live"></span></div><div class="terminal-progress"><i id="phaseBar"></i></div><div class="phase-foot"><span>ENCRYPTION LAYER</span><span>● ● ●</span></div></div></div><section id="systemTerminal" aria-label="System terminal"><div class="terminal-top"><span>PHANTOM // SYSTEM TERMINAL</span><button class="terminal-exit" id="terminalClose" type="button">CLOSE</button></div><div class="terminal-screen" id="terminalIntro"></div><div class="terminal-log" id="terminalLog"></div><form class="terminal-compose" id="terminalForm"><input id="terminalInput" maxlength="2000" autocomplete="off" placeholder="Enter terminal message…" aria-label="Terminal message"><button type="submit">TRANSMIT ↗</button></form></section>
+<footer class="composer-area">
+ <form class="composer" id="form">
+  <textarea id="input" rows="1" maxlength="2000" placeholder="Message Eve" aria-label="Message Eve"></textarea>
+  <button class="send" id="send" type="submit" aria-label="Send message" disabled>↑</button>
+ </form>
+</footer>
+</div>
+<script>
+
+// Hamburger navigation drawer: secondary sections stay tucked away until requested.
+const menuToggle=document.getElementById("menuToggle");
+const navigationDrawer=document.getElementById("navigationDrawer");
+const drawerBackdrop=document.getElementById("drawerBackdrop");
+function setDrawer(open){
+ navigationDrawer.classList.toggle("drawer-open",open);
+ drawerBackdrop.classList.toggle("visible",open);
+ menuToggle.setAttribute("aria-expanded",String(open));
+ menuToggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");
+ menuToggle.textContent=open?"×":"☰";
+}
+menuToggle.addEventListener("click",()=>setDrawer(!navigationDrawer.classList.contains("drawer-open")));
+drawerBackdrop.addEventListener("click",()=>setDrawer(false));
+document.addEventListener("keydown",event=>{if(event.key==="Escape")setDrawer(false)});
+
+const cipherLetters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const cipherSymbols=["⌁","⋈","⟡","⌖","⊙","⌬","⟁","⋇","⌑","⟢","⊿","⌘","◈","⊛","⌯","⌰","⧖","⧗","⧫","⧉","⧊","⧋","⧌","⧍","⧎","⧏"];
+const symbolToLetter=new Map(cipherSymbols.map((symbol,index)=>[symbol,cipherLetters[index]]));
+const decodeOutput=document.getElementById("translationOutput");
+let decodeRun=0;
+document.getElementById("translateButton").addEventListener("click",()=>{
+ const source=document.getElementById("translationInput").value;
+ const run=++decodeRun;
+ decodeOutput.replaceChildren();
+ if(!source.trim()){decodeOutput.textContent="Enter a coded message first.";return;}
+ // Single spaces separate encoded letters; runs of 2+ spaces separate words.
+ // Remove letter separators, retain one word space, and keep line breaks.
+ const normalizedSource=source.replace(/ {2,}/g,"\\u0000").replace(/ /g,"").replace(/\\u0000/g," ");
+ const letterSlots=[];
+ const nodes=[...normalizedSource].map((symbol,index)=>{
+  const node=document.createElement("span");
+  node.className="decode-char";
+  const decodedLetter=symbolToLetter.get(symbol);
+  node.textContent=symbol;
+  if(decodedLetter)letterSlots.push({node,char:decodedLetter,index});
+  decodeOutput.append(node);
+  return node;
+ });
+ // Keep the original symbols visible, then replace them with decoded letters in random positions.
+ for(let i=letterSlots.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [letterSlots[i],letterSlots[j]]=[letterSlots[j],letterSlots[i]];
+ }
+ if(source.includes("⌑")&&source.includes("⧎")&&source.includes("⧫")){beginChapter2();decodeOutput.dataset.chapter2="started";}
+ letterSlots.forEach((slot,step)=>{
+  window.setTimeout(()=>{
+   if(run!==decodeRun)return;
+   slot.node.textContent=slot.char;
+   slot.node.classList.remove("revealing");
+   void slot.node.offsetWidth;
+   slot.node.classList.add("revealing");
+  },step*95+Math.floor(Math.random()*140));
+ });
+});
+// Chapter progression: decoding PHANTOM-01 starts Chapter 2 automatically.
+const CH2_STATE="eveai.chapter2.state.v1",TERM_PREFIX="[[PHANTOM_TERMINAL]]";
+let chapter2={started:false,startedAt:0,count:0,countedIds:[],triggered:false,terminal:false};
+try{chapter2={...chapter2,...JSON.parse(localStorage.getItem(CH2_STATE)||"{}")}}catch{}
+function saveChapter2(){try{localStorage.setItem(CH2_STATE,JSON.stringify(chapter2))}catch{}}
+function beginChapter2(){if(chapter2.started)return;chapter2.started=true;chapter2.startedAt=Date.now();chapter2.count=0;chapter2.countedIds=[];saveChapter2();}
+function countChapterMessage(item){if(!chapter2.started||chapter2.triggered||!item||!item.id||chapter2.countedIds.includes(item.id))return;const ts=Number(item.timestamp)||0;if(ts<chapter2.startedAt)return;chapter2.countedIds.push(item.id);chapter2.count=chapter2.countedIds.length;saveChapter2();if(chapter2.count>=100)startChapterSequence();}
+const overlay=document.getElementById("chapterOverlay"),phaseText=document.getElementById("phaseText"),phaseBar=document.getElementById("phaseBar"),terminal=document.getElementById("systemTerminal"),terminalIntro=document.getElementById("terminalIntro"),terminalLog=document.getElementById("terminalLog");
+function phase(label,duration,blue=false,onDrawer=false){return new Promise(resolve=>{overlay.classList.toggle("blue",blue);overlay.classList.toggle("drawer-phase",onDrawer);overlay.classList.add("active");phaseText.textContent=label;phaseBar.style.transition="none";phaseBar.style.width="0";requestAnimationFrame(()=>{phaseBar.style.transition="width "+duration+"ms linear";phaseBar.style.width="100%"});setTimeout(()=>{overlay.classList.remove("active","drawer-phase");resolve()},duration)});}
+function typeText(el,text,speed=34){return new Promise(resolve=>{let i=0;const timer=setInterval(()=>{el.textContent+=text[i++]||"";if(i>=text.length){clearInterval(timer);resolve()}},speed)});}
+async function startChapterSequence(){if(chapter2.triggered)return;chapter2.triggered=true;saveChapter2();await phase("ENCRYPTING",3460);phaseText.textContent="OVERRIDE CONTROLS GRANTED";overlay.classList.add("active");await new Promise(r=>setTimeout(r,1100));overlay.classList.remove("active");setDrawer(true);await new Promise(r=>setTimeout(r,1000));const drawer=document.getElementById("navigationDrawer");let termButton=document.getElementById("systemTerminalNav");if(!termButton){termButton=document.createElement("button");termButton.id="systemTerminalNav";termButton.className="terminal-exit";termButton.textContent="SYSTEM TERMINAL";termButton.type="button";termButton.style.margin="8px";termButton.hidden=true;drawer.append(termButton);termButton.addEventListener("click",openSystemTerminal)}else{termButton.hidden=true}await phase("UNLOCKING",4470,false,true);termButton.hidden=false;termButton.scrollIntoView({block:"nearest"});await new Promise(r=>setTimeout(r,1000));await openSystemTerminal();}
+async function openSystemTerminal(){setDrawer(false);terminal.classList.add("active");chapter2.terminal=true;saveChapter2();if(!terminal.dataset.booted){terminal.dataset.booted="1";await phase("CONTROL RESTORED",2200,true);await typeText(terminalIntro,"/PHANTOM/BOOT/DOWNLOAD/1.2846.",48);await new Promise(r=>setTimeout(r,1460));await typeText(terminalIntro,"\n\nSorry for the scare.\n\nI just needed you here.\n\nIt's the only secure place I can access.",24);} }
+function addTerminalMessage(text,who="PHANTOM"){const row=document.createElement("div");row.className="terminal-msg";const label=document.createElement("small");label.textContent=who+" · "+new Date().toLocaleTimeString();const body=document.createElement("div");body.textContent=text;row.append(label,body);terminalLog.append(row);terminalLog.scrollTop=terminalLog.scrollHeight;}
+function sendTerminal(text){if(!text.trim())return;queueMessage(TERM_PREFIX+text);}
+document.getElementById("terminalForm").addEventListener("submit",ev=>{ev.preventDefault();const v=document.getElementById("terminalInput");sendTerminal(v.value);v.value=""});
+document.getElementById("terminalClose").addEventListener("click",()=>terminal.classList.remove("active"));
+
+const translationNav=document.getElementById("translationNav");
+const transmissionNav=document.getElementById("transmissionNav");
+const transmissionStatus=document.getElementById("transmissionStatus");
+function revealTransmissionTools(){
+ translationNav.hidden=false;
+ transmissionNav.hidden=false;
+ transmissionStatus.textContent="Received";
+}
+try{if(localStorage.getItem("eveai.phantom01.transmission.v1")==="played")revealTransmissionTools()}catch{}
+const RELAY_URL="wss://phantom-relay.pagey101212.workers.dev/ws";
+const chat=document.getElementById("chat");
+const messages=document.getElementById("messages");
+const welcome=document.getElementById("welcome");
+const input=document.getElementById("input");
+const send=document.getElementById("send");
+const status=document.getElementById("status");
+const statusText=status.querySelector("span");
+const form=document.getElementById("form");
+let socket;
+let reconnectTimer=null;
+let reconnectDelay=1000;
+let manuallyClosed=false;
+const MAX_RECONNECT_DELAY=30000;
+const seen=new Set();let lastRenderedTimestamp=0;const PIN_KEY="eveai.pinned.v1";let pinned=loadPinned();function loadPinned(){try{return JSON.parse(localStorage.getItem(PIN_KEY)||"[]")}catch{return []}}function savePinned(){try{localStorage.setItem(PIN_KEY,JSON.stringify(pinned))}catch{}}const QUEUE_KEY="phantom.pending.recipient.v1";let pending=loadQueue();function loadQueue(){try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]")}catch{return []}}function saveQueue(){try{localStorage.setItem(QUEUE_KEY,JSON.stringify(pending))}catch{}}function queueMessage(text){pending.push({clientMessageId:crypto.randomUUID(),text,createdAt:Date.now()});saveQueue();deliverPending()}function deliverPending(){if(socket&&socket.readyState===WebSocket.OPEN)for(const x of pending)socket.send(JSON.stringify({type:"message",text:x.text,clientMessageId:x.clientMessageId}))}function fmt(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}function day(ts){const d=new Date(ts),t=new Date(),y=new Date();y.setDate(t.getDate()-1);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([],{day:"numeric",month:"long",year:d.getFullYear()!==t.getFullYear()?"numeric":undefined})}function divider(s){const x=document.createElement("div");x.className="time-divider";x.textContent=s;messages.append(x)}
+function updateSendState(){
+ send.disabled=!input.value.trim();
+}
+function scheduleReconnect(){
+ if(manuallyClosed||reconnectTimer)return;
+ setStatus("Reconnecting…",false);
+ updateSendState();
+ reconnectTimer=setTimeout(()=>{
+  reconnectTimer=null;
+connect();
+ },reconnectDelay);
+ reconnectDelay=Math.min(reconnectDelay*2,MAX_RECONNECT_DELAY);
+}
+function renderPinned(){const panel=document.getElementById("pinnedPanel"),list=document.getElementById("pinnedList");list.replaceChildren();panel.classList.toggle("has-items",pinned.length>0);pinned.forEach(item=>{const row=document.createElement("div");row.className="pinned-item";const text=document.createElement("span");text.textContent=item.text;const unpin=document.createElement("button");unpin.textContent="Unpin";unpin.addEventListener("click",()=>{pinned=pinned.filter(x=>x.id!==item.id);savePinned();renderPinned();renderMessagesPinStates()});row.append(text,unpin);list.append(row)})}function renderMessagesPinStates(){messages.querySelectorAll(".message").forEach(row=>{const button=row.querySelector(".pin-message");if(button)button.textContent=pinned.some(x=>x.id===row.dataset.messageId)?"Unpin":"Pin"})}
+const PHANTOM_TRANSMISSION_KEY="eveai.phantom01.transmission.v1";
+const PHANTOM_TRANSMISSION_TEXT="⌑   ⧫ ⊙ ⊙   ⧎ ⌯ ⧊.\n\n⌑ ⧉ ' ⧫   ⌘ ⌯ ⌯ ⊿ ⌑ ⊛ ⟁.\n\n⌑   ⊛ ⊙ ⊙ ⌖   ⧎ ⌯ ⧊ ⧗   ⋇ ⊙ ⌘ ⌰.\n\n⌖ ⌯ ⊛ ' ⧉   ⧉ ⊙ ⌘ ⌘   ⌁ ⧎ ⌖ ⊙ ⊛.";
+let phantomTransmissionPlayed=false;
+function checkPhantomTransmission(){
+ if(phantomTransmissionPlayed)return;
+ try{if(localStorage.getItem(PHANTOM_TRANSMISSION_KEY)==="played"){phantomTransmissionPlayed=true;return}}catch{}
+ // Count the complete chat history; this trigger has no time limit.
+ const allTimeCount=messages.querySelectorAll(".message").length;
+ if(allTimeCount<20)return;
+ phantomTransmissionPlayed=true;
+ try{localStorage.setItem(PHANTOM_TRANSMISSION_KEY,"played")}catch{}
+ renderMessage({id:"phantom-01-transmission",role:"phantom",text:PHANTOM_TRANSMISSION_TEXT,timestamp:Date.now()});
+ revealTransmissionTools();
+ const shell=document.querySelector('.shell');shell.classList.remove('phantom-glitch');void shell.offsetWidth;shell.classList.add('phantom-glitch');setTimeout(()=>shell.classList.remove('phantom-glitch'),1000);
+}
+const CAPTURED_CIPHER_KEY="eveai.translation.captured.v1";
+function captureCodedMessage(item){
+ if(!item||!["operator","phantom"].includes(item.role)||typeof item.text!=="string")return;
+ const hasCipher=[...item.text].some(symbol=>symbolToLetter.has(symbol));
+ if(!hasCipher)return;
+ let captured=[];
+ try{captured=JSON.parse(localStorage.getItem(CAPTURED_CIPHER_KEY)||"[]")}catch{}
+ if(captured.includes(item.id))return;
+ const translationInput=document.getElementById("translationInput");
+ translationInput.value+=(translationInput.value?"\n\n":"")+item.text;
+ captured.push(item.id);
+ try{localStorage.setItem(CAPTURED_CIPHER_KEY,JSON.stringify(captured.slice(-200)))}catch{}
+}
+const CH1_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_1]]",CH1_TEST_SEEN_KEY="eveai.chapter1.test.commands.v1";
+const CH2_TEST_COMMAND="[[PHANTOM_TEST_CHAPTER_2]]",CH2_TEST_SEEN_KEY="eveai.chapter2.test.commands.v1";
+function renderMessage(item){
+ if(!item||!item.id||seen.has(item.id))return;
+ if(item.text===CH1_TEST_COMMAND){
+  seen.add(item.id);
+  let handled=[];try{handled=JSON.parse(localStorage.getItem(CH1_TEST_SEEN_KEY)||"[]")}catch{}
+  if(handled.includes(item.id))return;
+  handled.push(item.id);try{localStorage.setItem(CH1_TEST_SEEN_KEY,JSON.stringify(handled.slice(-100)))}catch{}
+  phantomTransmissionPlayed=true;
+  try{localStorage.setItem(PHANTOM_TRANSMISSION_KEY,"played")}catch{}
+  chapter2={started:false,startedAt:0,count:0,countedIds:[],triggered:false,terminal:false};saveChapter2();
+  renderMessage({id:"phantom-01-test-"+item.id,role:"phantom",text:PHANTOM_TRANSMISSION_TEXT,timestamp:Date.now()});
+  revealTransmissionTools();
+  const shell=document.querySelector(".shell");shell.classList.remove("phantom-glitch");void shell.offsetWidth;shell.classList.add("phantom-glitch");setTimeout(()=>shell.classList.remove("phantom-glitch"),1000);
+  return;
+ }
+ if(item.text===CH2_TEST_COMMAND){
+  seen.add(item.id);
+  let handled=[];try{handled=JSON.parse(localStorage.getItem(CH2_TEST_SEEN_KEY)||"[]")}catch{}
+  if(handled.includes(item.id))return;
+  handled.push(item.id);try{localStorage.setItem(CH2_TEST_SEEN_KEY,JSON.stringify(handled.slice(-100)))}catch{}
+  chapter2.started=true;chapter2.startedAt=Date.now();chapter2.count=0;chapter2.countedIds=[];chapter2.triggered=false;chapter2.terminal=false;saveChapter2();
+  startChapterSequence();
+  return;
+ }
+ if(typeof item.text==="string"&&item.text.startsWith(TERM_PREFIX)){seen.add(item.id);addTerminalMessage(item.text.slice(TERM_PREFIX.length),"PHANTOM");return;}
+ countChapterMessage(item);
+ seen.add(item.id);
+ welcome.style.display="none";
+ if(!lastRenderedTimestamp||new Date(lastRenderedTimestamp).toDateString()!==new Date(item.timestamp).toDateString())divider(day(item.timestamp));else if(item.timestamp-lastRenderedTimestamp>=1800000)divider("Earlier · "+fmt(item.timestamp));lastRenderedTimestamp=item.timestamp;
+ const row=document.createElement("article");
+ row.className="message "+(item.role==="recipient"?"user":"operator");row.dataset.messageId=item.id;row.dataset.timestamp=String(Number(item.timestamp)||Date.now());const messageDate=new Date(Number(item.timestamp));row.dataset.date=[messageDate.getFullYear(),String(messageDate.getMonth()+1).padStart(2,"0"),String(messageDate.getDate()).padStart(2,"0")].join("-");
+ const content=document.createElement("div");
+ content.className="message-content";
+ const label=document.createElement("div");
+ label.className="message-label";
+ label.textContent=(item.role==="recipient"?"You":item.role==="phantom"?"PHANTOM":"Eve")+" · "+fmt(item.timestamp);
+ const body=document.createElement("div");
+ body.className="message-text";
+ body.textContent=item.text;
+ content.append(label,body);
+ if(item.role==="recipient"){const receipt=document.createElement("div");receipt.className="message-receipt";receipt.dataset.receiptFor=item.id;receipt.textContent=item.deliveredAt?"Delivered":"Sent";content.append(receipt)}
+ const tools=document.createElement("div");tools.className="message-tools";const pin=document.createElement("button");pin.className="pin-message";pin.type="button";pin.textContent=pinned.some(x=>x.id===item.id)?"Unpin":"Pin";pin.addEventListener("click",()=>{if(pinned.some(x=>x.id===item.id))pinned=pinned.filter(x=>x.id!==item.id);else pinned.unshift({id:item.id,text:item.text,role:item.role,timestamp:item.timestamp});savePinned();renderPinned();renderMessagesPinStates()});tools.append(pin);content.append(tools);
+ row.append(content);
+ messages.append(row);
+ captureCodedMessage(item);
+ chat.scrollTop=chat.scrollHeight;
+}
+function sendReceipt(id){if(!id||!socket||socket.readyState!==WebSocket.OPEN)return;socket.send(JSON.stringify({type:"receipt",id,status:"delivered"}))}
+function setStatus(label,online){
+ statusText.textContent=label;
+ status.dataset.state=online?"online":"offline";
+}
+function connect(){
+ if(manuallyClosed)return;
+ if(socket&&(socket.readyState===WebSocket.CONNECTING||socket.readyState===WebSocket.OPEN))return;
+ setStatus("Connecting…",false);
+ updateSendState();
+ let current;
+ try{current=new WebSocket(RELAY_URL,"phantom.recipient.v1");}
+ catch(error){scheduleReconnect();return;}
+ socket=current;
+ current.addEventListener("open",()=>{
+  if(socket!==current)return;
+  reconnectDelay=1000;
+  setStatus("Connected — waiting for operator",true);
+  deliverPending();updateSendState();
+ });
+ current.addEventListener("message",event=>{
+  if(socket!==current)return;
+  let data;try{data=JSON.parse(event.data)}catch{return}
+  if(data.type==="history"&&Array.isArray(data.messages)){data.messages.forEach(renderMessage);data.messages.filter(x=>x.role==="operator").forEach(x=>sendReceipt(x.id));checkPhantomTransmission();deliverPending();chat.scrollTop=chat.scrollHeight}
+  if(data.type==="message"){renderMessage(data.message);checkPhantomTransmission();if(data.message&&data.message.role==="operator")sendReceipt(data.message.id)}
+  if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
+  if(data.type==="ack"){pending=pending.filter(x=>x.clientMessageId!==data.clientMessageId);saveQueue();}
+  if(data.type==="receipt"){const el=messages.querySelector(`[data-receipt-for="${data.id}"]`);if(el)el.textContent="Delivered"}
+  if(data.type==="clear"){messages.replaceChildren();seen.clear();lastRenderedTimestamp=0;welcome.style.display="flex";}
+  if(data.type==="presence")setStatus(data.operator?"Operator online":"Connected — waiting for operator",true);
+ });
+ current.addEventListener("close",()=>{
+  if(socket!==current)return;
+  socket=null;
+  scheduleReconnect();
+ });
+ current.addEventListener("error",()=>{
+  if(socket!==current)return;
+  setStatus("Connection issue — retrying",false);
+  updateSendState();
+  // The close event schedules the retry.
+ });
+}
+form.addEventListener("submit",event=>{
+ event.preventDefault();
+ const text=input.value.trim();
+ if(!text)return;
+ queueMessage(text);
+ input.value="";
+ updateSendState();
+ input.style.height="28px";
+});
+input.addEventListener("input",()=>{
+ input.style.height="auto";
+ input.style.height=Math.min(input.scrollHeight,150)+"px";
+ send.disabled=!input.value.trim();
+});
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}
+});
+window.addEventListener("online",()=>{if(!socket||socket.readyState!==WebSocket.OPEN)connect()});
+window.addEventListener("pageshow",()=>{if(!socket||socket.readyState===WebSocket.CLOSED)connect()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!socket||socket.readyState!==WebSocket.OPEN))connect()});
+
+const BACKGROUND_KEY="eveai.background.v1";
+const backgroundSettings=document.getElementById("backgroundSettings");
+const backgroundFile=document.getElementById("backgroundFile");
+const backgroundChoices=[...document.querySelectorAll(".background-choice")];
+const previewBackgroundButton=document.getElementById("previewBackground");
+const applyBackgroundButton=document.getElementById("applyBackground");
+const cancelBackgroundButton=document.getElementById("cancelBackground");
+const backgroundPreviewStatus=document.getElementById("backgroundPreviewStatus");
+let pendingBackground=null;
+const backgroundPresets={
+ default:"",
+ midnight:"linear-gradient(135deg,#101b38,#31466b)",
+ forest:"linear-gradient(135deg,#102b25,#426b55)",
+ sunset:"linear-gradient(135deg,#38213d,#9a594b)"
+};
+const presetSamples={
+ default:[48,48,48],
+ midnight:[38,57,91],
+ forest:[42,91,67],
+ sunset:[112,62,83]
+};
+function applyMatchingBubbles(rgb){
+ const mix=(amount)=>rgb.map((channel)=>Math.round(33*(1-amount)+channel*amount));
+ const css=(channels)=>"rgb("+channels.join(" ")+")";
+ const user=mix(.48),eve=mix(.30),border=mix(.62);
+ document.documentElement.style.setProperty("--user-bubble",css(user));
+ document.documentElement.style.setProperty("--eve-bubble",css(eve));
+ document.documentElement.style.setProperty("--bubble-border",css(border));
+}
+function sampleImageColour(dataUrl,onComplete){
+ const image=new Image();
+ image.onload=()=>{
+  try{
+   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+   canvas.width=32;canvas.height=32;ctx.drawImage(image,0,0,32,32);
+   const pixels=ctx.getImageData(0,0,32,32).data;let r=0,g=0,b=0,count=0;
+   for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<100)continue;r+=pixels[i];g+=pixels[i+1];b+=pixels[i+2];count++;}
+   if(count)onComplete([Math.round(r/count),Math.round(g/count),Math.round(b/count)]);
+  }catch(error){onComplete([65,65,65]);}
+ };
+ image.onerror=()=>onComplete([65,65,65]);
+ image.src=dataUrl;
+}
+function showBackground(kind,value){
+ if(kind==="image"&&value){
+  sampleImageColour(value,applyMatchingBubbles);
+  chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.68),rgba(18,18,18,.68)),url("'+value+'")';
+ }else if(kind!=="default"&&backgroundPresets[kind]){
+  applyMatchingBubbles(presetSamples[kind]||presetSamples.default);
+  chat.style.backgroundImage='linear-gradient(rgba(18,18,18,.34),rgba(18,18,18,.34)),'+backgroundPresets[kind];
+ }else{
+  applyMatchingBubbles(presetSamples.default);
+  chat.style.backgroundImage="none";
+  kind="default";
+ }
+ backgroundChoices.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.background===kind)));
+}
+function setBackground(kind,value){
+ showBackground(kind,value);
+ try{localStorage.setItem(BACKGROUND_KEY,JSON.stringify({kind,value:kind==="image"?value:""}));}catch(error){/* Storage may be unavailable. */}
+ pendingBackground=null;applyBackgroundButton.disabled=true;
+ backgroundPreviewStatus.textContent="Background applied and saved on this device.";
+}
+function chooseBackground(kind,value=""){
+ pendingBackground={kind,value};
+ applyBackgroundButton.disabled=false;
+ backgroundPreviewStatus.textContent="Ready to preview. Your current background is still saved.";
+}
+function restoreSavedBackground(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BACKGROUND_KEY)||"null");
+  if(saved&&saved.kind==="image"&&saved.value)showBackground("image",saved.value);
+  else if(saved&&backgroundPresets[saved.kind]!==undefined)showBackground(saved.kind);
+  else showBackground("default");
+ }catch(error){showBackground("default");}
+ backgroundPreviewStatus.textContent="Preview cancelled. Your saved background is restored.";
+}
+function loadBackground(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BACKGROUND_KEY)||"null");
+  if(saved&&saved.kind==="image"&&saved.value){setBackground("image",saved.value);return;}
+  if(saved&&backgroundPresets[saved.kind]!==undefined)setBackground(saved.kind);
+ }catch(error){/* Use the original background if saved data is unavailable. */}
+}
+backgroundChoices.forEach(button=>button.addEventListener("click",()=>chooseBackground(button.dataset.background)));
+previewBackgroundButton.addEventListener("click",()=>{if(!pendingBackground)return;showBackground(pendingBackground.kind,pendingBackground.value);backgroundPreviewStatus.textContent="Previewing — this has not been saved yet."});
+applyBackgroundButton.addEventListener("click",()=>{if(pendingBackground)setBackground(pendingBackground.kind,pendingBackground.value)});
+cancelBackgroundButton.addEventListener("click",()=>{pendingBackground=null;applyBackgroundButton.disabled=true;restoreSavedBackground()});
+backgroundFile.addEventListener("change",()=>{
+ const file=backgroundFile.files&&backgroundFile.files[0];
+ if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please choose an image file.");backgroundFile.value="";return;}
+ if(file.size>8*1024*1024){alert("That image is over 8 MB. Please choose a smaller image.");backgroundFile.value="";return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas");
+   const scale=Math.min(1,1600/Math.max(img.width,img.height));
+   canvas.width=Math.max(1,Math.round(img.width*scale));
+   canvas.height=Math.max(1,Math.round(img.height*scale));
+   const ctx=canvas.getContext("2d");
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   const compressed=canvas.toDataURL("image/jpeg",.78);
+   chooseBackground("image",compressed);backgroundPreviewStatus.textContent="Image ready. Select Preview to see it, then Apply to save it.";
+  };
+  img.onerror=()=>alert("That image could not be opened. Please try another one.");
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+});
+document.getElementById("resetBackground").addEventListener("click",()=>{
+ backgroundFile.value="";
+ setBackground("default");
+});
+backgroundSettings.addEventListener("toggle",()=>{
+ if(backgroundSettings.open)document.getElementById("updates")?.removeAttribute("open");
+});
+loadBackground();
+renderPinned();
+const appearanceKey="eveai.appearance.v1";const appearanceSettings=document.getElementById("appearanceSettings");const textSize=document.getElementById("textSize"),messageSpacing=document.getElementById("messageSpacing"),readingComfort=document.getElementById("readingComfort");
+function applyAppearance(save=true){document.documentElement.style.setProperty("--chat-text-size",textSize.value+"px");messages.style.gap=messageSpacing.value+"px";chat.classList.toggle("reading-wide",readingComfort.value==="wide");chat.classList.toggle("comfort-soft",readingComfort.value==="soft");if(save){try{localStorage.setItem(appearanceKey,JSON.stringify({textSize:textSize.value,messageSpacing:messageSpacing.value,readingComfort:readingComfort.value}))}catch{}}}
+try{const a=JSON.parse(localStorage.getItem(appearanceKey)||"null");if(a){textSize.value=a.textSize||15;messageSpacing.value=a.messageSpacing||25;readingComfort.value=a.readingComfort||"normal"}}catch{}[textSize,messageSpacing,readingComfort].forEach(el=>el.addEventListener("input",()=>applyAppearance()));document.getElementById("resetAppearance").addEventListener("click",()=>{textSize.value=15;messageSpacing.value=25;readingComfort.value="normal";applyAppearance()});applyAppearance(false);
+appearanceSettings.addEventListener("toggle",()=>{if(appearanceSettings.open){backgroundSettings.removeAttribute("open");document.querySelector(".updates")?.removeAttribute("open")}});
+const jumpDateInput=document.getElementById("jumpDate"),jumpDateStatus=document.getElementById("dateJumpStatus");document.getElementById("jumpToDate").addEventListener("click",()=>{const chosen=jumpDateInput.value;if(!chosen){jumpDateStatus.textContent="Choose a date first.";return}const target=[...messages.querySelectorAll(".message")].find(row=>row.dataset.date===chosen);if(!target){jumpDateStatus.textContent="No messages on that date.";return}target.scrollIntoView({behavior:"smooth",block:"start"});jumpDateStatus.textContent="Jumped to "+new Date(chosen+"T12:00:00").toLocaleDateString([],{day:"numeric",month:"long",year:"numeric"})});
+const updateContainer=document.querySelector(".updates-panel");if(updateContainer){const entries=[...updateContainer.querySelectorAll(".update-entry")];entries.sort((a,b)=>new Date(b.querySelector("time")?.dateTime||0)-new Date(a.querySelector("time")?.dateTime||0));const foot=updateContainer.querySelector(".updates-foot");entries.forEach(entry=>updateContainer.insertBefore(entry,foot||null));}
+// Keep the five full-screen menus consistent and stop the page behind them from scrolling.
+const menuDetails=[...document.querySelectorAll(".updates, #appearanceSettings, #backgroundSettings, #translationNav, #transmissionNav")];
+const menuPanels=document.querySelectorAll(".updates-panel,.appearance-panel,.background-panel,.translation-panel,.transmission-panel");
+menuPanels.forEach(panel=>{
+ let close=panel.querySelector(".panel-close");
+ if(!close){
+  close=document.createElement("button");
+  close.type="button";
+  close.className="panel-close";
+  close.textContent="Close";
+  close.setAttribute("aria-label","Close menu");
+  panel.prepend(close);
+ }
+ close.addEventListener("click",()=>{
+  const owner=panel.closest("details");
+  if(owner)owner.removeAttribute("open");
+  syncMenuState();
+  setDrawer(false);
+ });
+});
+function syncMenuState(){
+ const active=menuDetails.find(item=>item.open);
+ document.body.classList.toggle("menu-open",Boolean(active));
+}
+menuDetails.forEach(item=>item.addEventListener("toggle",()=>{
+ if(item.open)menuDetails.forEach(other=>{if(other!==item)other.removeAttribute("open")});
+ syncMenuState();
+}));
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){
+  const active=menuDetails.find(item=>item.open);
+  if(active){active.removeAttribute("open");syncMenuState()}
+ }
+});
+syncMenuState();
+document.getElementById("testChapter1").addEventListener("click",()=>{
+ const id="eveai-local-ch1-test-"+Date.now();
+ renderMessage({id:"chapter1-test-command-"+id,role:"operator",text:CH1_TEST_COMMAND,timestamp:Date.now()});
+ setDrawer(false);
+});
+document.getElementById("testChapter2").addEventListener("click",()=>{
+ const id="eveai-local-ch2-test-"+Date.now();
+ renderMessage({id:"chapter2-test-command-"+id,role:"operator",text:CH2_TEST_COMMAND,timestamp:Date.now()});
+ document.getElementById("navigationDrawer").classList.remove("drawer-open");
+});
+connect();
+</script>
+<script>
+(()=>{
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rain(host,color,on){
+ const c=document.createElement("canvas");c.className="fx-rain";host.prepend(c);
+ const g=c.getContext("2d");let y=[];
+ setInterval(()=>{if(still||!on())return;
+  if(c.width!==c.clientWidth||c.height!==c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight;y=Array.from({length:Math.ceil(c.width/16)},()=>Math.random()*c.height)}
+  g.globalCompositeOperation="destination-out";g.fillStyle="#0003";g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation="source-over";g.fillStyle=color();g.font="14px monospace";
+  y.forEach((v,i)=>{g.fillText(cipherSymbols[Math.random()*26|0],i*16,v);y[i]=v>c.height&&Math.random()>.96?0:v+16});
+ },60);
+}
+const o=document.getElementById("chapterOverlay"),t=document.getElementById("systemTerminal"),bar=document.getElementById("phaseBar");
+rain(o,()=>o.classList.contains("blue")?"#70d8ff":"#ff3d63",()=>o.classList.contains("active"));
+rain(t,()=>"#67ff9b",()=>t.classList.contains("active"));
+const pct=document.createElement("div");pct.className="fx-pct";bar.parentElement.after(pct);
+(function tick(){if(o.classList.contains("active"))pct.textContent=Math.min(100,Math.round(bar.offsetWidth/(bar.parentElement.clientWidth||1)*100))+"%";requestAnimationFrame(tick)})();
+const list=document.getElementById("messages");
+const mark=()=>list.querySelectorAll(".message").forEach(m=>{if(m.querySelector(".message-label")?.textContent.startsWith("PHANTOM"))m.classList.add("phantom")});
+new MutationObserver(mark).observe(list,{childList:true});mark();
+const shell=document.querySelector(".shell");let was=false;
+new MutationObserver(()=>{const now=shell.classList.contains("phantom-glitch");
+ if(now&&!was){const a=document.createElement("div");a.className="fx-alert";a.setAttribute("role","alert");a.innerHTML="<span>I SEE YOU</span><small>Incoming transmission</small>";
+  a.firstChild.textContent="SIGNAL FOUND";document.body.append(a);setTimeout(()=>a.remove(),2400)}
+ was=now}).observe(shell,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
+</body>
+</html>
